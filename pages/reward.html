@@ -1,59 +1,161 @@
 <!doctype html>
 <html lang="ja">
+
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>ごほうび｜縄文クイズ</title>
-    <!--<link rel="stylesheet" href="../assets/css/style.css"/>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ごほうび｜縄文クイズ</title>
+  <!--<link rel="stylesheet" href="../assets/css/style.css"/>
     <script defer src="../assets/js/state.js"></script>-->
-    <base href="../">
-    <link rel="stylesheet" href="assets/css/style.css" />
-    <script defer src="assets/js/state.js"></script>
-    <script defer>
-        document.addEventListener('DOMContentLoaded', () => {
-        const id = JomonQuiz.param('id');
-        const art = JomonQuiz.getArtifact(id);
-        if(!art){
+  <base href="../">
+  <link rel="stylesheet" href="assets/css/style.css" />
+  <script defer src="assets/js/state.js"></script>
+  <script defer>
+    document.addEventListener('DOMContentLoaded', () => {
+      const id = JomonQuiz.param('id');
+      const art = JomonQuiz.getArtifact(id);
+      if (!art) {
         document.getElementById('content').innerHTML = '<p>指定された資料が見つかりませんでした。<a href="../index.html">図鑑へ戻る</a></p>';
         return;
-        }
-        document.getElementById('name').textContent = art.name;
-        document.getElementById('explain').textContent = art.explanation || '説明はありません。';
+      }
+      document.getElementById('name').textContent = art.name;
+      document.getElementById('explain').textContent = art.explanation || '説明はありません。';
 
 
-        const solved = JomonQuiz.isSolved(id);
-        JomonQuiz.qs('#pot').innerHTML = JomonQuiz.potIMG({src: art.imageUrl,solved,alt: art.name});
+      const solved = JomonQuiz.isSolved(id);
+      JomonQuiz.qs('#pot').innerHTML = JomonQuiz.potIMG({ src: art.imageUrl, solved, alt: art.name });
 
-        const msg = document.getElementById('msg');
-        if(solved){
+      const msg = document.getElementById('msg');
+      if (solved) {
         msg.innerHTML = `おめでとう！シルエットだった<strong>${art.name}</strong>に色がつきました。`;
-        }else{
+      } else {
         msg.innerHTML = 'まだクイズに正解していません。<br/>クイズに正解すると色がつきます。';
-        }
+      }
 
-        document.getElementById('toQuiz').href = `pages/quiz.html?id=${art.id}`;
-        document.getElementById('toExplain').href = `pages/explain.html?id=${art.id}`;
-        document.getElementById('toIndex').href = `./index.html`;
+      // Appraisal Animation
+      const appraisalValue = art.appraisalValue;
+      const board = document.getElementById('appraisalBoard');
+
+      if (solved && appraisalValue) {
+        board.classList.add('visible');
+        const valStr = appraisalValue.toLocaleString();
+        let html = '';
+
+        // Generate strip content: 0 to 9 plus 0 for loop
+        // Loop: 0 1 2 3 4 5 6 7 8 9 0
+        const stripNumbers = "01234567890".split('').map(n => `<div>${n}</div>`).join('');
+
+        const chars = valStr.split('');
+        chars.forEach(char => {
+          if (char === ',') {
+            html += `<span class="digit-comma">${char}</span>`;
+          } else {
+            // Create a window and a strip
+            html += `
+                   <div class="digit-window">
+                     <div class="digit-strip spinning" data-digit="${char}">
+                       ${stripNumbers}
+                     </div>
+                   </div>`;
+          }
         });
-    </script>
-</head>
-  <body>
-    <div class="container">
-      <header class="site">
-        <h1 id="name">ごほうび</h1>
-        <!-- <a href="./index.html" class="badge">図鑑へ</a> -->
-      </header>
+        html += `<span class="currency-label">円</span>`;
 
-      <div class="reward-box">
-          <div id="pot" class="pot-wrap"></div>
-          <p id="msg" style="margin:8px 0 0 0"></p>
-          <p id="explain" class="explain" style="margin-top:10px;"></p>
-          <div class="actions" style="margin-top:10px">
-              <a id="toIndex" class="button primary">図鑑へ戻る</a>
-              <a id="toExplain" class="button">説明を見る</a>
-              <a id="toQuiz" class="button">クイズへ</a>
-          </div>
+        const digitsContainer = document.getElementById('appraisalDigits');
+        digitsContainer.innerHTML = html;
+
+        // Function to stop the strip at the correct digit
+        const stopStrip = (strip, targetDigit) => {
+          strip.classList.remove('spinning');
+
+          // Calculate position
+          // The strip has 11 items (0-10). Item 0 is '0', Item 9 is '9'.
+          // '0' is at Y=0%, '1' is at -100% (relative to window height 1em).
+          // Wait, use % relative to strip height? No, strip height is 11em.
+          // 1 unit = 1/11 of strip height approx 9.09%
+          // But simpler: translateY in em. '1' is -1em. '9' is -9em.
+
+          const digitVal = parseInt(targetDigit, 10);
+          // To show digitVal, we shift up by digitVal * 100% of the window height?
+          // CSS: .digit-strip line-height is 1em.
+          // transform: translateY(-${digitVal}em);
+          strip.style.transform = `translateY(-${digitVal}em)`;
+        };
+
+        // Trigger random start delays or identical start? 
+        // Requirements: reveal from lower digits.
+        // Let them all spin. Then stop them one by one from right to left.
+
+        // Get all strips
+        const strips = Array.from(digitsContainer.querySelectorAll('.digit-strip'));
+        const commas = Array.from(digitsContainer.querySelectorAll('.digit-comma'));
+        const currency = digitsContainer.querySelector('.currency-label');
+
+        // Reverse order for stopping (lowest digit first)
+        const reversedStrips = strips.slice().reverse();
+
+        // Stop animation loop
+        setTimeout(() => {
+          reversedStrips.forEach((strip, index) => {
+            const target = strip.dataset.digit;
+            setTimeout(() => {
+              stopStrip(strip, target);
+            }, index * 200); // 200ms per digit stop
+          });
+
+          // Reveal commas along the way? 
+          // Currently commas are hidden elements.
+          // Let's reveal all commas immediately or along with nearby digits?
+          // Simplest: reveal all commas as digits stop? 
+          // Better: reveal them as the flow passes them.
+
+        }, 600); // Initial spin time
+
+        // Reveal commas and currency at the end or progressively?
+        // Let's just fade them in at the start so they are visible static elements while numbers spin?
+        // Or fade them in as the "wave" of stopping passes.
+        setTimeout(() => {
+          commas.forEach(c => c.classList.add('revealed'));
+          currency.classList.add('revealed');
+        }, 600 + (reversedStrips.length * 200) + 200);
+
+      }
+
+
+      document.getElementById('toQuiz').href = `pages/quiz.html?id=${art.id}`;
+      document.getElementById('toExplain').href = `pages/explain.html?id=${art.id}`;
+      document.getElementById('toIndex').href = `./index.html`;
+    });
+  </script>
+</head>
+
+<body>
+  <div class="container">
+    <header class="site">
+      <h1 id="name">ごほうび</h1>
+      <!-- <a href="./index.html" class="badge">図鑑へ</a> -->
+    </header>
+
+    <div class="reward-box">
+      <div id="pot" class="pot-wrap"></div>
+
+      <!-- Appraisal Board -->
+      <div id="appraisalBoard" class="appraisal-board">
+        <div class="appraisal-title">本人評価額</div>
+        <div class="appraisal-value-box">
+          <div id="appraisalDigits" class="appraisal-digits"></div>
+        </div>
+      </div>
+
+      <p id="msg" style="margin:8px 0 0 0"></p>
+      <p id="explain" class="explain" style="margin-top:10px;"></p>
+      <div class="actions" style="margin-top:10px">
+        <a id="toIndex" class="button primary">図鑑へ戻る</a>
+        <a id="toExplain" class="button">説明を見る</a>
+        <a id="toQuiz" class="button">クイズへ</a>
       </div>
     </div>
-  </body>
+  </div>
+</body>
+
 </html>
