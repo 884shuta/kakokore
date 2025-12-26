@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="ja">
+
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -11,82 +12,122 @@
     <script defer src="assets/js/state.js"></script>
     <script defer>
         document.addEventListener('DOMContentLoaded', () => {
-        const id = JomonQuiz.param('id');
-        const art = JomonQuiz.getArtifact(id);
-        if(!art){
-        document.getElementById('content').innerHTML = '<p>指定された資料が見つかりませんでした。<a href="../index.html">図鑑へ戻る</a></p>';
-        return;
-        }
-        document.getElementById('name').textContent = art.name;
-        document.getElementById('explain').textContent = art.explanation || '説明はありません。';
-
-        const solved = JomonQuiz.isSolved(id);
-        JomonQuiz.qs('#pot').innerHTML = JomonQuiz.potIMG({src: art.imageUrl,solved,alt: art.name});
-
-        if (art.price) {
-          const box = document.getElementById('priceBox');
-          const numEl = document.getElementById('priceNumber');
-          const textEl = document.getElementById('priceText');
-
-          box.hidden = false;
-          textEl.textContent = art.price.text;
-
-          let current = 0;
-          const target = art.price.value;
-          const duration = 1200; // 1.2秒
-          const start = performance.now();
-
-          function animate(now) {
-            const progress = Math.min((now - start) / duration, 1);
-            current = Math.floor(target * progress);
-            numEl.textContent = current.toLocaleString();
-
-            if (progress < 1) {
-              requestAnimationFrame(animate);
+            const id = JomonQuiz.param('id');
+            const art = JomonQuiz.getArtifact(id);
+            if (!art) {
+                document.getElementById('content').innerHTML = '<p>指定された資料が見つかりませんでした。<a href="../index.html">図鑑へ戻る</a></p>';
+                return;
             }
-          }
+            document.getElementById('name').textContent = art.name;
+            document.getElementById('explain').textContent = art.explanation || '説明はありません。';
 
-          requestAnimationFrame(animate);
-        }
+            const solved = JomonQuiz.isSolved(id);
+            JomonQuiz.qs('#pot').innerHTML = JomonQuiz.potIMG({ src: art.imageUrl, solved, alt: art.name });
+
+            if (art.star) {
+
+                const box = document.getElementById('priceBox');
+                const starContainer = document.getElementById('starRating');
+
+                box.hidden = false;
+
+                const starCount = art.star; // Use explicit star count
+                const stars = starContainer.querySelectorAll('.star');
+
+                // Animation
+                let currentStar = 0;
+                function showNextStar() {
+                    if (currentStar < starCount) {
+                        const star = stars[currentStar];
+                        star.classList.add('active');
+
+                        currentStar++;
+                        setTimeout(showNextStar, 400); // 0.4s delay per star
+                    } else {
+                        // Finished
+                        if (starCount >= 5) {
+                            setTimeout(() => {
+                                starContainer.classList.add('rare');
+                                createSparkles(starContainer);
+                            }, 200);
+                        }
+                    }
+                }
+
+                setTimeout(showNextStar, 300);
+
+                function createSparkles(container) {
+                    const rect = container.getBoundingClientRect();
+
+                    for (let i = 0; i < 30; i++) {
+                        const sparkle = document.createElement('div');
+                        sparkle.className = 'sparkle';
+
+                        // Random angle and distance
+                        const angle = Math.random() * Math.PI * 2;
+                        const dist = 50 + Math.random() * 100;
+                        const tx = Math.cos(angle) * dist + 'px';
+                        const ty = Math.sin(angle) * dist + 'px';
+
+                        sparkle.style.setProperty('--tx', tx);
+                        sparkle.style.setProperty('--ty', ty);
+                        sparkle.style.left = '50%';
+                        sparkle.style.top = '50%';
+
+                        // Random delay/duration
+                        sparkle.style.animation = `sparkleAnim ${0.5 + Math.random() * 0.5}s ease-out forwards`;
+
+                        container.appendChild(sparkle);
+
+                        // Cleanup
+                        setTimeout(() => sparkle.remove(), 1000);
+                    }
+                }
+            }
 
 
-        const msg = document.getElementById('msg');
-        if(solved){
-        msg.innerHTML = `おめでとう！シルエットだった<strong>${art.name}</strong>に色がつきました。`;
-        }else{
-        msg.innerHTML = 'まだクイズに正解していません。<br/>クイズに正解すると色がつきます。';
-        }
+            const msg = document.getElementById('msg');
+            if (solved) {
+                msg.innerHTML = `おめでとう！シルエットだった<strong>${art.name}</strong>に色がつきました。`;
+            } else {
+                msg.innerHTML = 'まだクイズに正解していません。<br/>クイズに正解すると色がつきます。';
+            }
 
-        document.getElementById('toQuiz').href = `pages/quiz.html?id=${art.id}`;
-        document.getElementById('toExplain').href = `pages/explain.html?id=${art.id}`;
-        document.getElementById('toIndex').href = `./index.html`;
+            document.getElementById('toQuiz').href = `pages/quiz.html?id=${art.id}`;
+            document.getElementById('toExplain').href = `pages/explain.html?id=${art.id}`;
+            document.getElementById('toIndex').href = `./index.html`;
         });
     </script>
 </head>
-  <body>
-      <div class="container">
-          <header class="site">
-              <h1 id="name">ごほうび</h1>
-              <!-- <a href="./index.html" class="badge">図鑑へ</a> -->
-          </header>
-          <div id="priceBox" class="price-box" hidden>
-              <div class="price-label">推定価格</div>
-              <div class="price-value">
-                  <span id="priceNumber">0</span> 円
-              </div>
-              <div class="price-text" id="priceText"></div>
-          </div>
 
-          <div class="reward-box">
-              <div id="pot" class="pot-wrap"></div>
-              <p id="msg" style="margin:8px 0 0 0"></p>
-              <p id="explain" class="explain" style="margin-top:10px;"></p>
-              <div class="actions" style="margin-top:10px">
-                  <a id="toIndex" class="button primary">図鑑へ戻る</a>
-                  <a id="toExplain" class="button">説明を見る</a>
-                  <a id="toQuiz" class="button">クイズへ</a>
-              </div>
-          </div>
-      </div>
-  </body>
+<body>
+    <div class="container">
+        <header class="site">
+            <h1 id="name">ごほうび</h1>
+            <!-- <a href="./index.html" class="badge">図鑑へ</a> -->
+        </header>
+        <div id="priceBox" class="price-box" hidden>
+            <div class="price-label">推定レア度</div>
+            <div class="star-rating" id="starRating" style="position:relative">
+                <div class="star"></div>
+                <div class="star"></div>
+                <div class="star"></div>
+                <div class="star"></div>
+                <div class="star"></div>
+            </div>
+        </div>
+
+        <div class="reward-box">
+            <div id="pot" class="pot-wrap"></div>
+            <p id="msg" style="margin:8px 0 0 0"></p>
+            <p id="explain" class="explain" style="margin-top:10px;"></p>
+            <div class="actions" style="margin-top:10px">
+                <a id="toIndex" class="button primary">図鑑へ戻る</a>
+                <a id="toExplain" class="button">説明を見る</a>
+                <a id="toQuiz" class="button">クイズへ</a>
+            </div>
+        </div>
+    </div>
+</body>
+
 </html>

@@ -1,188 +1,198 @@
 <!doctype html>
 <html lang="ja">
-  <head>
-    <meta charset="utf-8"/>
-    <meta name="viewport" content="width=device-width, initial-scale=1"/>
-    <title>縄文土器 図鑑｜クイズラリー</title>
-    <link rel="stylesheet" href="assets/css/style.css"/>
-    <script defer src="assets/js/state.js"></script>
-    <script defer>
-      document.addEventListener('DOMContentLoaded', () => {
-        const {ARTIFACTS, isSolved, solvedCount, potIMG} = window.JomonQuiz;
-        const grid = document.querySelector('#grid');
-        const iconGrid = document.querySelector('#iconGrid');
-        const total = ARTIFACTS.length;
-        const solved = solvedCount();
-        const allSolved = solved === total;
 
-        if (allSolved) {
-          const btn = document.createElement('a');
-          btn.href = 'pages/special-3d.html';   // ★ここ重要
-          btn.className = 'button primary';
-          btn.textContent = '🏆 特別な遺物を3Dで見る';
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>縄文土器 図鑑｜クイズラリー</title>
+  <link rel="stylesheet" href="assets/css/style.css" />
+  <script defer src="assets/js/state.js"></script>
+  <script defer>
+    document.addEventListener('DOMContentLoaded', () => {
+      const { ARTIFACTS, isSolved, solvedCount, potIMG } = window.JomonQuiz;
+      const grid = document.querySelector('#grid');
+      const iconGrid = document.querySelector('#iconGrid');
+      const total = ARTIFACTS.length;
+      const solved = solvedCount();
+      const allSolved = solved === total;
 
-          const actions = document.querySelector('.actions');
-          actions.prepend(btn); // リセットボタンの上に出す
+      if (allSolved) {
+        const btn = document.createElement('a');
+        btn.href = 'pages/special-3d.html';   // ★ここ重要
+        btn.className = 'button primary';
+        btn.textContent = '🏆 特別な遺物を3Dで見る';
+
+        const actions = document.querySelector('.actions');
+        actions.prepend(btn); // リセットボタンの上に出す
+      }
+
+
+      // Total Price Logic Removed as per request to move to Star Rating
+      // We can show "Total Stars Collected" or just hide it.
+      // Let's show "Total Stars" (Rareness)
+      let totalStars = 0;
+
+      ARTIFACTS.forEach(art => {
+        if (isSolved(art.id) && art.star) {
+          totalStars += art.star;
         }
+      });
 
+      document.getElementById('totalPrice').textContent = totalStars + ' ★';
 
-        let totalPrice = 0;
+      document.querySelector('#count').textContent = `${solved}/${total}`;
+      document.querySelector('#barfill').style.width = `${Math.round(solved / total * 100)}%`;
 
-        ARTIFACTS.forEach(art => {
-          if (isSolved(art.id) && art.price && typeof art.price.value === 'number') {
-            totalPrice += art.price.value;
-          }
-        });
+      grid.innerHTML = '';
 
-        document.getElementById('totalPrice').textContent =
-          totalPrice.toLocaleString() + '円';
+      const grouped = {};
+      ARTIFACTS.forEach(art => {
+        const key = art.period || '不明';
+        if (!grouped[key]) grouped[key] = [];
+        grouped[key].push(art);
+      });
 
-        document.querySelector('#count').textContent = `${solved}/${total}`;
-        document.querySelector('#barfill').style.width = `${Math.round(solved/total*100)}%`;
+      const PERIOD_ORDER = [
+        "縄文時代",
+        "弥生時代",
+        "奈良時代",
+        "平安時代",
+        "鎌倉時代",
+        "室町時代",
+        "江戸時代"
+      ];
 
-        grid.innerHTML = '';
+      PERIOD_ORDER.forEach(period => {
+        if (!grouped[period]) return;
 
-        const grouped = {};
-        ARTIFACTS.forEach(art => {
-          const key = art.period || '不明';
-          if (!grouped[key]) grouped[key] = [];
-          grouped[key].push(art);
-        });
+        const h2 = document.createElement('h2');
+        h2.textContent = period;
+        h2.style.margin = "16px 0 8px";
+        grid.appendChild(h2);
 
-        const PERIOD_ORDER = [
-          "縄文時代",
-          "弥生時代",
-          "奈良時代",
-          "平安時代",
-          "鎌倉時代",
-          "室町時代",
-          "江戸時代"
-        ];
+        const section = document.createElement('div');
+        section.className = 'grid';
 
-        PERIOD_ORDER.forEach(period => {
-          if (!grouped[period]) return;
+        grouped[period].forEach(art => {
+          const card = document.createElement('div');
+          card.className = 'card';
 
-          const h2 = document.createElement('h2');
-          h2.textContent = period;
-          h2.style.margin = "16px 0 8px";
-          grid.appendChild(h2);
+          const solvedThis = isSolved(art.id);
 
-          const section = document.createElement('div');
-          section.className = 'grid';
-
-          grouped[period].forEach(art => {
-            const card = document.createElement('div');
-            card.className = 'card';
-
-            const solvedThis = isSolved(art.id);
-
-            const potWrap = document.createElement('div');
-            potWrap.className = 'pot-wrap';
-            potWrap.innerHTML = potIMG({
-              src: art.imageUrl,
-              solved: solvedThis,
-              alt: art.name
-            });
-            card.appendChild(potWrap);
-
-            const title = document.createElement('div');
-            title.className = 'title';
-            title.textContent = art.name;
-            card.appendChild(title);
-
-            const site = document.createElement('div');
-            site.className = 'muted';
-            site.textContent = art.site;
-            card.appendChild(site);
-
-            if (solvedThis && art.price && art.price.text) {
-              const price = document.createElement('div');
-              price.className = 'price';
-              price.textContent = `推定価格：${art.price.text}`;
-              card.appendChild(price);
-            }
-
-
-            const chip = document.createElement('div');
-            chip.className = 'badge';
-            chip.textContent = solvedThis ? 'クリア済み' : '未クリア';
-            card.appendChild(chip);
-
-            section.appendChild(card);
+          const potWrap = document.createElement('div');
+          potWrap.className = 'pot-wrap';
+          potWrap.innerHTML = potIMG({
+            src: art.imageUrl,
+            solved: solvedThis,
+            alt: art.name
           });
+          card.appendChild(potWrap);
 
-          grid.appendChild(section);
-        });
+          const title = document.createElement('div');
+          title.className = 'title';
+          title.textContent = art.name;
+          card.appendChild(title);
 
-        document.querySelector('#reset').addEventListener('click', () => {
-          if(confirm('進捗をリセットしますか？')){
-            window.JomonQuiz.clearAll();
-            location.reload();
-          }
-        });
-        document.querySelectorAll('.period-nav button').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const period = btn.dataset.period;
-            const headers = document.querySelectorAll('#grid > h2');
+          const site = document.createElement('div');
+          site.className = 'muted';
+          site.textContent = art.site;
+          card.appendChild(site);
 
-            for (const h2 of headers) {
-              if (h2.textContent === period) {
-                h2.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                break;
-              }
+          if (solvedThis && art.star) {
+            const starBox = document.createElement('div');
+            starBox.className = 'star-rating-static';
+            let starsHTML = '';
+            for (let i = 0; i < 5; i++) {
+              if (i < art.star) starsHTML += '<span style="color:#d97706; font-size:18px;">★</span>';
+              else starsHTML += '<span style="color:#e5e7eb; font-size:18px;">★</span>';
             }
-          });
+            starBox.innerHTML = starsHTML;
+            card.appendChild(starBox);
+          }
+
+
+          const chip = document.createElement('div');
+          chip.className = 'badge';
+          chip.textContent = solvedThis ? 'クリア済み' : '未クリア';
+          card.appendChild(chip);
+
+          section.appendChild(card);
+        });
+
+        grid.appendChild(section);
+      });
+
+      document.querySelector('#reset').addEventListener('click', () => {
+        if (confirm('進捗をリセットしますか？')) {
+          window.JomonQuiz.clearAll();
+          location.reload();
+        }
+      });
+      document.querySelectorAll('.period-nav button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const period = btn.dataset.period;
+          const headers = document.querySelectorAll('#grid > h2');
+
+          for (const h2 of headers) {
+            if (h2.textContent === period) {
+              h2.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              break;
+            }
+          }
         });
       });
-    </script>
-  </head>
-  <body>
-      <div class="container">
-          <header class="site">
-              <h1>縄文土器 図鑑</h1>
-              <nav>
-                  <span class="badge">クイズラリー</span>
-              </nav>
-          </header>
+    });
+  </script>
+</head>
 
-          <p class="lead">クイズに正解すると、シルエットだった土器に色がつきます。すべて集めてコンプリートを目指そう！</p>
+<body>
+  <div class="container">
+    <header class="site">
+      <h1 id="name">縄文土器 図鑑</h1>
+      <nav>
+        <span class="badge">クイズラリー</span>
+      </nav>
+    </header>
 
-          <div class="progress">
-              <strong>進捗:</strong>
-              <div class="bar"><span id="barfill"></span></div>
-              <span id="count" class="badge">0/0</span>
-          </div>
+    <p class="lead">クイズに正解すると、シルエットだった土器に色がつきます。すべて集めてコンプリートを目指そう！</p>
 
-          <div class="actions" style="margin-bottom:12px">
-              <!--<div id="threeDButton" class="threeD-button hidden">
+    <div class="progress">
+      <strong>進捗:</strong>
+      <div class="bar"><span id="barfill"></span></div>
+      <span id="count" class="badge">0/0</span>
+    </div>
+
+    <div class="actions" style="margin-bottom:12px">
+      <!--<div id="threeDButton" class="threeD-button hidden">
                   <button onclick="location.href='special-3d.html'">
                       🧊 特別な遺物を3Dで見る
                   </button>
               </div>-->
-              <div id="threeDButton" class="threeD-button hidden">
-                  <button onclick="location.href='special-3d.html'">
-                      🎁 全クリア特典：宝箱を開ける
-                  </button>
-              </div>
-
-              <button id="reset" class="warn">進捗リセット</button>
-              <div class="total-price">
-                  解いた遺物の推定価格合計：
-                  <strong id="totalPrice">0円</strong>
-              </div>
-
-          </div>
-          <div class="period-nav">
-              <button data-period="縄文時代">縄文時代</button>
-              <button data-period="弥生時代">弥生時代</button>
-              <button data-period="奈良時代">奈良時代</button>
-              <button data-period="平安時代">平安時代</button>
-              <button data-period="鎌倉時代">鎌倉時代</button>
-              <button data-period="室町時代">室町時代</button>
-              <button data-period="江戸時代">江戸時代</button>
-          </div>
-
-          <section id="grid" aria-live="polite"></section>
+      <div id="threeDButton" class="threeD-button hidden">
+        <button onclick="location.href='special-3d.html'">
+          🎁 全クリア特典：宝箱を開ける
+        </button>
       </div>
-  </body>
+
+      <button id="reset" class="warn">進捗リセット</button>
+      <div class="total-price">
+        獲得レア度合計：
+        <strong id="totalPrice">0 ★</strong>
+      </div>
+
+    </div>
+    <div class="period-nav">
+      <button data-period="縄文時代">縄文時代</button>
+      <button data-period="弥生時代">弥生時代</button>
+      <button data-period="奈良時代">奈良時代</button>
+      <button data-period="平安時代">平安時代</button>
+      <button data-period="鎌倉時代">鎌倉時代</button>
+      <button data-period="室町時代">室町時代</button>
+      <button data-period="江戸時代">江戸時代</button>
+    </div>
+
+    <section id="grid" aria-live="polite"></section>
+  </div>
+</body>
+
 </html>
